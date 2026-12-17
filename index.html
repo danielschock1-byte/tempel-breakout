@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#070405">
+<title>Der verfluchte Tempel – Breakout Hinduismus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#d9a441; --gold2:#f6d68a; --saffron:#e8772e; --blood:#9b1c1c; --ember:#ff7a2a;
+  --stone:#140e0c; --stone2:#1f1714; --ink:#eadcc1; --dim:#a8957a;
+  --serif:'Cormorant Garamond', Georgia, serif; --title:'Cinzel', 'Times New Roman', serif;
+  --deva:'Noto Serif Devanagari', serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050304;color:var(--ink);font-family:var(--serif);font-size:19px;line-height:1.45;overflow-x:hidden}
+body{min-height:100dvh}
+button{font-family:inherit}
+
+/* ---------- Atmosphäre ---------- */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+   radial-gradient(ellipse 120% 70% at 50% 110%, #2a0f08 0%, transparent 60%),
+   radial-gradient(ellipse 90% 60% at 50% -10%, #1b0d10 0%, transparent 70%),
+   #070405;}
+#bg .tex{position:absolute;inset:0;opacity:.35;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>");}
+.torch{position:absolute;width:70vmax;height:70vmax;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,140,50,.30) 0%, rgba(232,100,30,.12) 30%, transparent 62%);
+  will-change:opacity,transform}
+.torch.l{left:-38vmax;top:10vh}.torch.r{right:-38vmax;top:30vh}
+#mandala{position:absolute;left:50%;top:50%;width:150vmin;height:150vmin;margin:-75vmin 0 0 -75vmin;opacity:.07;animation:spin 240s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fog{position:absolute;left:-50%;width:200%;height:60%;opacity:.5;filter:blur(30px);
+  background:radial-gradient(ellipse 25% 40% at 20% 50%, rgba(120,100,110,.18), transparent 70%),
+             radial-gradient(ellipse 30% 35% at 60% 60%, rgba(90,80,90,.16), transparent 70%),
+             radial-gradient(ellipse 20% 30% at 85% 40%, rgba(110,90,100,.14), transparent 70%);}
+.fog.a{bottom:-10%;animation:drift 70s linear infinite}
+.fog.b{bottom:15%;opacity:.3;animation:drift 110s linear infinite reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(25%)}}
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.85) 100%);transition:background 2s}
+body.danger #vignette{animation:pulseRed 1.1s ease-in-out infinite}
+@keyframes pulseRed{0%,100%{background:radial-gradient(ellipse at center, transparent 40%, rgba(90,0,0,.75) 100%)}50%{background:radial-gradient(ellipse at center, transparent 30%, rgba(140,0,0,.9) 100%)}}
+#shadow{position:fixed;z-index:3;pointer-events:none;bottom:0;left:-40vw;width:30vw;max-width:220px;opacity:0;filter:blur(3px)}
+#shadow.go{animation:pass 7s ease-in-out forwards}
+@keyframes pass{0%{left:-40vw;opacity:0}15%{opacity:.55}85%{opacity:.55}100%{left:110vw;opacity:0}}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:0;left:0;right:0;z-index:20;display:none;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;background:linear-gradient(#070405ee,#07040500);font-family:var(--title)}
+#hud.on{display:flex}
+#roomInd{font-size:.72rem;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+#roomInd b{color:var(--gold2);font-weight:700}
+#timer{font-size:1.35rem;font-weight:700;color:var(--gold2);text-shadow:0 0 12px rgba(255,150,60,.5);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+body.danger #timer{color:#ff4b3a;text-shadow:0 0 14px #ff1a00;animation:tick 1s steps(2) infinite}
+@keyframes tick{50%{opacity:.6}}
+.iconbtn{background:none;border:1px solid #6b5332;color:var(--gold);border-radius:50%;width:38px;height:38px;font-size:1rem;display:grid;place-items:center;cursor:pointer}
+#volWrap{position:fixed;top:calc(env(safe-area-inset-top) + 56px);right:12px;z-index:21;display:none;background:#140d0bf2;border:1px solid #6b5332;border-radius:12px;padding:12px 14px;width:220px;font-size:.9rem}
+#volWrap.on{display:block}
+#volWrap input{width:100%;accent-color:var(--gold)}
+
+/* ---------- Bühne ---------- */
+#stage{position:relative;z-index:5;max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 64px) 16px 60px;min-height:100dvh}
+.fadein{animation:fadein .9s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+.arch{display:block;width:100%;height:auto;margin:0 auto -6px;filter:drop-shadow(0 0 10px rgba(217,164,65,.25))}
+.roomhead{text-align:center;margin-bottom:14px}
+.roomhead .num{font-family:var(--title);font-size:.75rem;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.roomhead h1{font-family:var(--title);font-weight:900;font-size:1.75rem;line-height:1.15;margin:.2em 0 .1em;
+  background:linear-gradient(180deg,#fff1c7 0%,#e0aa48 55%,#8d5a18 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 30px rgba(255,170,60,.25)}
+.roomhead .dev{font-family:var(--deva);font-size:1.5rem;color:#c2402a;text-shadow:0 0 12px rgba(200,40,20,.6);letter-spacing:.05em}
+.roomhead .dev small{display:block;font-family:var(--serif);font-size:.8rem;color:var(--dim);font-style:italic;letter-spacing:.08em}
+
+.tablet{position:relative;background:linear-gradient(160deg,#211815 0%,#150f0d 60%,#1b1310 100%);
+  border:1px solid #5f4527;border-radius:6px;padding:18px 16px;margin:14px 0;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.7),0 6px 30px rgba(0,0,0,.6),0 0 0 4px #0d0807,0 0 0 5px #3d2b17}
+.tablet::before,.tablet::after{content:"✦";position:absolute;color:var(--gold);font-size:.8rem;opacity:.7}
+.tablet::before{top:4px;left:7px}.tablet::after{bottom:4px;right:7px}
+.narr{font-size:1.08rem;color:#e3d3b4;min-height:2em}
+.narr em{color:var(--gold2);font-style:italic}
+.voice{color:#e9a08a;font-style:italic;text-shadow:0 0 8px rgba(255,60,30,.35)}
+.prompt{font-family:var(--title);font-size:.95rem;color:var(--gold2);letter-spacing:.04em;margin:0 0 10px;line-height:1.35}
+.small{font-size:.88rem;color:var(--dim)}
+
+.btn{display:block;width:100%;margin:12px 0 0;padding:14px 18px;font-family:var(--title);font-weight:700;font-size:1rem;letter-spacing:.08em;
+  color:#1b0f05;border:none;border-radius:4px;cursor:pointer;
+  background:linear-gradient(180deg,#f8dc8e 0%,#d9a441 45%,#9c6a22 100%);
+  box-shadow:0 0 0 1px #3a2610,0 0 18px rgba(255,170,60,.35),inset 0 1px 0 #fff3c4;text-transform:uppercase}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--gold);box-shadow:0 0 0 1px #6b5332;font-weight:500;font-size:.85rem}
+.btn[disabled]{opacity:.4}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+
+/* Zuordnen */
+.assign{display:grid;gap:10px}
+.slot{display:grid;grid-template-columns:78px 1fr;gap:12px;align-items:center;background:#0e0908;border:1px solid #3d2b17;border-radius:6px;padding:10px}
+.slot.textonly{grid-template-columns:1fr}
+.slot .ico{width:78px;height:78px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#2b1d12,#0d0807);box-shadow:inset 0 0 12px #000,0 0 0 1px #6b5332}
+.slot .ico svg{width:58px;height:58px}
+.slot .lbl{font-size:.98rem}
+.pick{margin-top:6px;width:100%;text-align:left;background:#1a1210;color:var(--gold2);border:1px dashed #8a6a3a;border-radius:4px;padding:9px 10px;font-size:.95rem;cursor:pointer;font-family:var(--serif)}
+.pick.set{border-style:solid;background:#2a1c10;color:#fff0cc}
+.pick::after{content:"  ▾";color:var(--dim)}
+
+/* Bottom sheet */
+#sheet{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.6)}
+#sheet.on{display:block}
+#sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:#150e0c;border-top:1px solid var(--gold);
+  padding:16px 14px calc(env(safe-area-inset-bottom) + 16px);border-radius:14px 14px 0 0;animation:up .25s ease}
+@keyframes up{from{transform:translateY(100%)}}
+#sheet h3{font-family:var(--title);color:var(--gold2);font-size:.9rem;margin:0 0 10px;letter-spacing:.05em}
+#sheet .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;background:#21160f;border:1px solid #4a3520;color:var(--ink);border-radius:6px;font-size:1rem;cursor:pointer}
+#sheet .opt.used{opacity:.55}
+
+/* Reihenfolge */
+.oslots{display:grid;gap:8px;margin-bottom:12px}
+.oslot{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;border:1px dashed #6b5332;border-radius:6px;background:#0e0908;cursor:pointer}
+.oslot .n{font-family:var(--title);color:var(--gold);width:24px;text-align:center;flex:none}
+.oslot.full{border-style:solid;background:#24180f}
+.oslot.fixed{border-color:#3d2b17;opacity:.85;cursor:default}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:10px 12px;border-radius:20px;background:#2a1c10;border:1px solid #8a6a3a;color:#fff0cc;cursor:pointer;font-size:.95rem}
+
+/* Schloss */
+.lock{display:flex;justify-content:center;gap:10px;margin:14px 0}
+.wheel{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wheel button{width:56px;height:40px;background:#21160f;border:1px solid #6b5332;color:var(--gold);border-radius:6px;font-size:1rem;cursor:pointer}
+.wheel .d{width:56px;height:64px;display:grid;place-items:center;font-family:var(--title);font-size:2rem;font-weight:700;color:var(--gold2);
+  background:linear-gradient(#0a0605,#2a1d14 50%,#0a0605);border:1px solid #8a6a3a;border-radius:6px;text-shadow:0 0 10px rgba(255,170,60,.6)}
+.txtin{width:100%;padding:14px;font-family:var(--title);font-size:1.3rem;letter-spacing:.25em;text-align:center;text-transform:uppercase;
+  background:#0c0807;color:var(--gold2);border:1px solid #8a6a3a;border-radius:6px;outline:none}
+.txtin:focus{box-shadow:0 0 0 2px rgba(217,164,65,.5)}
+
+/* Multiple Choice */
+.mcq{margin:10px 0 16px;padding-bottom:12px;border-bottom:1px solid #2d2016}
+.mcq .q{margin-bottom:8px}
+.mcq .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;background:#1a1210;border:1px solid #4a3520;color:var(--ink);border-radius:6px;font-size:1rem;cursor:pointer;font-family:var(--serif)}
+.mcq.solved .opt{pointer-events:none;opacity:.45}
+.mcq.solved .opt.right{opacity:1;background:#2c2412;border-color:var(--gold);color:#fff0cc}
+.bells{display:flex;justify-content:center;gap:8px;margin:6px 0 14px}
+.bell{width:42px;height:52px;display:grid;place-items:center;font-family:var(--title);font-weight:900;font-size:1.25rem;color:#3a2a18;
+  border:1px solid #3d2b17;border-radius:20px 20px 6px 6px;background:#120c0a;transition:all .6s}
+.bell.lit{color:#2a1505;background:radial-gradient(circle at 50% 30%,#fff3c4,#e0a740 60%,#8d5a18);box-shadow:0 0 18px rgba(255,180,70,.8)}
+
+/* Statuen, Rollen, Rad, Pyramide */
+.niche{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start;background:#0e0908;border:1px solid #3d2b17;border-radius:60px 60px 6px 6px;padding:16px 12px 12px}
+.niche .no{font-family:var(--title);font-size:1.6rem;color:var(--gold);text-align:center;padding-top:8px;text-shadow:0 0 10px rgba(255,170,60,.5)}
+.insc{font-size:.97rem;color:#d9c7a6}
+.scroll{background:linear-gradient(90deg,#3b2a17,#6f5534 8%,#8a6c44 50%,#6f5534 92%,#3b2a17);color:#1c1208;border-radius:4px;padding:12px 14px;margin:10px 0;position:relative;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.scroll b{font-family:var(--title);font-size:.95rem}
+.scroll .glyph{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:var(--deva);font-size:2.2rem;color:#5a0d06;text-shadow:0 0 8px rgba(255,120,40,.7);animation:glow 2.4s ease-in-out infinite}
+.scroll p{margin:4px 54px 0 0;font-size:.93rem;line-height:1.35}
+@keyframes glow{50%{text-shadow:0 0 18px rgba(255,140,40,1)}}
+.key{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;border:1px solid #5f4527;border-radius:6px;overflow:hidden;margin:10px 0}
+.key div{padding:4px 0;border-right:1px solid #2d2016}
+.key .t{font-family:var(--deva);color:#e46a4a;font-size:1.2rem}
+.key .b{font-family:var(--title);color:var(--dim);font-size:.85rem;border-top:1px solid #2d2016}
+.wheelsvg{display:block;width:200px;height:200px;margin:4px auto 10px;animation:spin 60s linear infinite}
+.quote{font-size:1.15rem;text-align:center;color:#f1dfb9;padding:10px}
+.quote small{display:block;margin-top:8px;color:var(--dim);font-size:.85rem}
+
+/* Intro */
+.title{text-align:center;padding-top:6vh}
+.title .om{font-family:var(--deva);font-size:5rem;line-height:1;color:var(--gold);text-shadow:0 0 30px rgba(255,160,50,.7),0 0 80px rgba(255,90,20,.35);animation:glow 3s infinite}
+.title h1{font-family:var(--title);font-weight:900;font-size:2.15rem;line-height:1.1;margin:.3em 0 .1em;
+  background:linear-gradient(180deg,#fff1c7 0%,#e0aa48 55%,#8d5a18 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title .sub{font-family:var(--title);letter-spacing:.35em;font-size:.72rem;color:#c2402a;text-transform:uppercase}
+.namein{width:100%;padding:14px;font-size:1.1rem;font-family:var(--serif);background:#0c0807;color:var(--ink);border:1px solid #8a6a3a;border-radius:6px;outline:none;text-align:center}
+.headset{display:flex;align-items:center;gap:12px;font-size:.95rem;color:var(--dim)}
+.headset svg{flex:none;width:40px;height:40px}
+
+/* Ergebnisse */
+.res table{width:100%;border-collapse:collapse;font-size:.92rem}
+.res th,.res td{padding:7px 4px;border-bottom:1px solid #2d2016;text-align:left}
+.res th{font-family:var(--title);font-size:.7rem;letter-spacing:.08em;color:var(--dim);font-weight:500}
+.res td.r{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-family:var(--title);font-size:2.4rem;font-weight:900;text-align:center;color:var(--gold2);text-shadow:0 0 20px rgba(255,170,60,.6)}
+.code{font-family:var(--title);font-size:1.8rem;letter-spacing:.2em;text-align:center;color:#fff0cc;border:1px solid var(--gold);border-radius:6px;padding:10px;margin:8px 0;background:#1d140d}
+.rank{text-align:center;font-family:var(--title);color:#e9a08a;letter-spacing:.1em}
+.fb{margin:8px 0;padding:8px 10px;border-left:3px solid var(--gold);background:#120c0a;font-size:.95rem}
+.fb.warn{border-color:#c2402a}
+details summary{cursor:pointer;font-family:var(--title);color:var(--gold);font-size:.9rem;margin:8px 0}
+
+/* Türen, Blitz, Schreck */
+#doors{position:fixed;inset:0;z-index:30;pointer-events:none;display:flex}
+#doors .leaf{flex:1;height:100%;transition:transform 1.4s cubic-bezier(.6,.05,.3,1);
+  background:
+   repeating-linear-gradient(90deg, rgba(0,0,0,.25) 0 2px, transparent 2px 38px),
+   radial-gradient(circle at 50% 50%, #3a2514 0 6%, transparent 7%),
+   linear-gradient(180deg,#2b1b10,#140c07 50%,#2b1b10);
+  box-shadow:inset 0 0 80px #000}
+#doors .leaf.l{transform:translateX(-102%);border-right:2px solid #8a6a3a}
+#doors .leaf.r{transform:translateX(102%);border-left:2px solid #8a6a3a}
+#doors.shut .leaf{transform:none}
+#flash{position:fixed;inset:0;z-index:45;pointer-events:none;background:#fff;opacity:0}
+#scare{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:#000}
+#scare.on{display:grid;animation:shake .08s linear infinite}
+#scare svg{width:min(90vw,520px);height:auto;filter:contrast(1.4)}
+@keyframes shake{0%{transform:translate(2px,-3px) scale(1.02)}50%{transform:translate(-3px,2px) scale(1.06)}100%{transform:translate(1px,3px) scale(1.03)}}
+.shake{animation:shake2 .45s}
+@keyframes shake2{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);z-index:60;max-width:90vw;
+  padding:12px 18px;border-radius:6px;background:#1d0b08;border:1px solid #c2402a;color:#ffd7c9;font-size:.98rem;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+#toast.good{background:#1d160a;border-color:var(--gold);color:#fff0cc}
+#modal{position:fixed;inset:0;z-index:42;display:none;place-items:center;background:rgba(0,0,0,.75);padding:16px}
+#modal.on{display:grid}
+#modal .tablet{max-width:520px;width:100%}
+.light{position:fixed;inset:0;z-index:35;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fffbe8 0%,#ffe6a0 25%,rgba(255,200,90,.4) 50%,transparent 75%);transition:opacity 4s}
+.light.on{opacity:1}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="bg">
+  <div class="torch l"></div><div class="torch r"></div>
+  <svg id="mandala" viewBox="-100 -100 200 200"></svg>
+  <div class="fog a"></div><div class="fog b"></div>
+  <div class="tex"></div>
+</div>
+<canvas id="embers"></canvas>
+<div id="vignette"></div>
+<svg id="shadow" viewBox="0 0 100 300"><path d="M50 10c14 0 22 12 22 26s-7 24-14 28c18 6 30 22 32 50l6 120c1 20-6 50-10 66H20c-4-16-11-46-10-66l6-120c2-28 14-44 32-50-7-4-14-14-14-28S36 10 50 10z" fill="#000"/></svg>
+
+<header id="hud">
+  <div id="roomInd">Kammer <b id="rNum">1</b> / 7</div>
+  <div id="timer">35:00</div>
+  <button class="iconbtn" id="sndBtn" aria-label="Ton">♪</button>
+</header>
+<div id="volWrap">
+  <div style="margin-bottom:6px">Lautstärke</div>
+  <input type="range" id="vol" min="0" max="100" value="80">
+  <button class="btn ghost" id="muteBtn" style="margin-top:10px">Ton aus</button>
+</div>
+
+<main id="stage"></main>
+
+<div id="sheet"><div class="panel"><h3 id="sheetTitle">Wähle</h3><div id="sheetOpts"></div></div></div>
+<div id="modal"><div class="tablet" id="modalBody"></div></div>
+<div id="doors"><div class="leaf l"></div><div class="leaf r"></div></div>
+<div class="light" id="light"></div>
+<div id="flash"></div>
+<div id="scare">
+<svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <filter id="warp"><feTurbulence type="fractalNoise" baseFrequency="0.015 0.06" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="18"/></filter>
+  <radialGradient id="skin" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#e9e3d3"/><stop offset=".55" stop-color="#7f776b"/><stop offset="1" stop-color="#0d0909"/></radialGradient>
+  <radialGradient id="eye" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff3b1a"/><stop offset=".35" stop-color="#7a0b00"/><stop offset="1" stop-color="#000"/></radialGradient>
+ </defs>
+ <g filter="url(#warp)">
+  <path d="M100 8C40 8 26 70 30 120c4 60 30 128 70 132 40-4 66-72 70-132 4-50-10-112-70-112z" fill="url(#skin)"/>
+  <path d="M30 60c20-40 120-40 140 0-10-50-130-50-140 0z" fill="#0a0606"/>
+  <ellipse cx="68" cy="110" rx="22" ry="30" fill="#020101"/><ellipse cx="132" cy="110" rx="22" ry="30" fill="#020101"/>
+  <circle cx="70" cy="114" r="7" fill="url(#eye)"/><circle cx="130" cy="114" r="7" fill="url(#eye)"/>
+  <path d="M96 140l-6 26h20z" fill="#2a2420"/>
+  <path d="M62 190c20 50 56 50 76 0-18 14-58 14-76 0z" fill="#020101"/>
+  <path d="M70 196l6 10 6-8 6 10 6-9 6 10 6-9 6 10 6-9 6 8" stroke="#bdb3a0" stroke-width="2" fill="none"/>
+ </g>
+</svg>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   DER VERFLUCHTE TEMPEL – Breakout Hinduismus (Ethik Kl. 10)
+   Reines HTML/CSS/JS, Sounds per Web Audio erzeugt.
+   ========================================================= */
+const TOTAL = 35*60, PEN = 60, KEY = 'tempel_breakout_v1';
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+function fnv(s){let h=0x811c9dc5;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,0x01000193)}return h>>>0}
+const norm = s => (s||'').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');
+const shuffle = a => {a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt = s => {s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const vib = p => { try{ navigator.vibrate && navigator.vibrate(p) }catch(e){} };
+
+/* ---------------- Symbole (SVG) ---------------- */
+const G = '#e0aa48';
+const SYM = {
+ om:`<svg viewBox="0 0 60 60"><text x="30" y="44" text-anchor="middle" font-family="Noto Serif Devanagari,serif" font-size="40" fill="${G}">ॐ</text></svg>`,
+ trishula:`<svg viewBox="0 0 60 60" fill="none" stroke="${G}" stroke-width="2.6" stroke-linecap="round"><path d="M30 8v48"/><path d="M30 8l-4 7h8z" fill="${G}"/><path d="M16 12c0 12 6 18 14 18s14-6 14-18"/><path d="M16 12l-2 5M44 12l2 5"/><path d="M24 34h12"/><circle cx="30" cy="40" r="3"/></svg>`,
+ lotus:`<svg viewBox="0 0 60 60" fill="none" stroke="${G}" stroke-width="2"><path d="M30 12c6 8 7 18 0 30-7-12-6-22 0-30z"/><path d="M30 42c-4-10-12-18-20-18 0 10 8 18 20 18z"/><path d="M30 42c4-10 12-18 20-18 0 10-8 18-20 18z"/><path d="M30 42C22 36 10 36 6 40c8 6 18 6 24 2zM30 42c8-6 20-6 24-2-8 6-18 6-24 2z"/><path d="M12 48h36" stroke-linecap="round"/></svg>`,
+ tripundra:`<svg viewBox="0 0 60 60" fill="none" stroke="#d8d2c4" stroke-width="4" stroke-linecap="round"><path d="M10 20q20-6 40 0M8 30q22-6 44 0M10 40q20-6 40 0"/><circle cx="30" cy="30" r="4" fill="#c2302a" stroke="none"/></svg>`,
+ yantra:`<svg viewBox="0 0 60 60" fill="none" stroke="${G}" stroke-width="1.4"><circle cx="30" cy="30" r="26"/><circle cx="30" cy="30" r="22"/><path d="M30 10L50 42H10z"/><path d="M30 48L10 18h40z"/><path d="M30 17L43 38H17z"/><path d="M30 42L17 22h26z"/><path d="M30 24l6 10H24z"/><circle cx="30" cy="31" r="1.6" fill="${G}"/></svg>`,
+};
+
+/* ---------------- Inhalte der Kammern ---------------- */
+const ROOMS = [
+{ id:'symbole', title:'Das Tor der Symbole', dev:'द्वार', tr:'dvāra – das Tor',
+  intro:`Hinter dir fällt das Tempeltor ins Schloss. Der Riegel knirscht. Vor dir eine zweite Tür aus schwarzem Stein, besetzt mit fünf Zeichen. Unter jedem Zeichen: eine leere Platte.\n<span class="voice">„Gib jedem Zeichen seine Bedeutung. Dann weicht der Stein.“</span>`,
+  tips:['Der Dreizack gehört dem Gott Shiva. Die drei weißen Streifen tragen Gläubige als Asche auf der Stirn.',
+        'Die verschachtelten Dreiecke sind das Shri Yantra. Das geschwungene Schriftzeichen ist die heilige Silbe Om. Das Rad mit acht Speichen gehört nicht hierher – es stammt aus dem Buddhismus.'],
+  recap:'Om = Urklang des Universums · Dreizack (Trishula) = Shiva · Lotus = Reinheit · drei Aschestreifen = Reinigung und Vergänglichkeit · Shri Yantra = Universum und göttliche Weiblichkeit',
+  steps:[{type:'assign', prompt:'Ordne jedem Zeichen seine Bedeutung zu.', sheet:'Welche Bedeutung hat dieses Zeichen?',
+    items:[{ico:'om'},{ico:'trishula'},{ico:'lotus'},{ico:'tripundra'},{ico:'yantra'}],
+    options:['Heilige Silbe: der Urklang des Universums, steht für das Göttliche',
+             'Waffe des Shiva: steht für Schöpfung, Erhaltung und Zerstörung',
+             'Wächst aus dem Schlamm und bleibt doch rein: Reinheit und spirituelles Erwachen',
+             'Drei Streifen heiliger Asche auf der Stirn: Reinigung und Vergänglichkeit',
+             'Geometrisches Diagramm: das Universum und die göttliche Weiblichkeit',
+             'Rad mit acht Speichen: der Achtfache Pfad zur Erleuchtung'],
+    answer:[0,1,2,3,4]}]
+},
+{ id:'goetter', title:'Die Halle der Götter', dev:'देव', tr:'deva – Gottheit',
+  intro:`Eine Halle, so hoch, dass deine Fackel die Decke nicht erreicht. Jeder Schritt hallt zehnfach zurück. In den Wänden stehen fünf Statuen. Ihre Gesichter sind im Dunkeln – aber unter jeder ist eine Inschrift eingemeißelt.\n<span class="voice">„Nenne uns beim Namen …“</span>`,
+  tips:['Blaue Haut = Vishnu. Elefantenkopf = Ganesha. Schlange und drittes Auge = Shiva.',
+        'Trimurti: Brahma erschafft, Vishnu erhält, Shiva zerstört und erneuert.'],
+  recap:'Brahma (vier Gesichter, Schöpfer, kaum verehrt) · Vishnu (blaue Haut, Erhalter, Avatare Rama und Krishna) · Shiva (Dreizack, Schlange, drittes Auge, Zerstörer und Erneuerer) · Ganesha (Elefantenkopf, Beseitiger von Hindernissen) · Durga (Löwe, viele Arme, Navaratri) · Trimurti = Brahma, Vishnu, Shiva',
+  steps:[
+   {type:'assign', prompt:'Lies die Inschriften. Welche Gottheit steht in welcher Nische?', sheet:'Welche Gottheit ist das?', niche:true,
+    items:[{t:'„Ich habe vier Gesichter und blicke in alle Himmelsrichtungen. In meinen Händen halte ich die Veden. Ich habe die Welt erschaffen – doch heute betet kaum jemand zu mir.“'},
+           {t:'„Meine Haut ist blau wie der Himmel. Der Adler Garuda trägt mich. Wenn das Böse zu stark wird, steige ich als Rama oder Krishna auf die Erde herab.“'},
+           {t:'„Eine Schlange liegt um meinen Hals, in meiner Hand ein Dreizack, auf meiner Stirn ein drittes Auge. Ich tanze im Feuerkreis und zerstöre – damit Neues entstehen kann.“'},
+           {t:'„Mein Kopf ist der eines Elefanten, eine Maus ist mein Reittier. Vor jeder Prüfung ruft man mich an, denn ich räume Hindernisse aus dem Weg.“'},
+           {t:'„Ich reite auf einem Löwen, in meinen vielen Armen trage ich Waffen. Neun Nächte lang wird mir zu Ehren getanzt.“'}],
+    options:['Brahma','Vishnu','Shiva','Ganesha','Durga','Lakshmi','Krishna'], answer:[0,1,2,3,4]},
+   {type:'order', prompt:'Drei der Statuen bilden die Trimurti. Tippe sie in der richtigen Reihenfolge an: erschaffen – erhalten – zerstören.',
+    slots:['erschafft','erhält','zerstört und erneuert'], chips:['Shiva','Ganesha','Brahma','Durga','Vishnu'], answer:['Brahma','Vishnu','Shiva']}
+  ]
+},
+{ id:'samsara', title:'Das Rad des Samsara', dev:'संसार', tr:'saṃsāra – der Kreislauf', scare:true,
+  intro:`Ein steinernes Rad versperrt den Gang, größer als ein Haus. Es dreht sich – langsam, knirschend, seit Ewigkeiten. Zwischen den Speichen hängen Knochen.\n<span class="voice">„Auch du drehst dich darin. Geburt. Tod. Geburt. Ordne den Lauf des Rades – oder dreh dich mit ihm, für immer.“</span>`,
+  tips:['Nach der Geburt lebst du und sammelst durch deine Taten Karma. Dann stirbt der Körper – aber der Atman geht weiter.',
+        'Atman = unsterbliche Seele · Karma = Summe der Taten · Moksha = Befreiung · Dharma = Pflicht und Ordnung.'],
+  recap:'Samsara: Geburt → Leben (Taten erzeugen Karma) → Tod → Atman verlässt den Körper → Karma bestimmt die neue Existenz → Geburt … Ziel: Moksha, die Befreiung aus dem Kreislauf.',
+  steps:[
+   {type:'order', wheel:true, prompt:'Bringe den Kreislauf in die richtige Reihenfolge. Die Geburt ist schon gesetzt.',
+    fixed:'Geburt in einem neuen Körper',
+    slots:['','','',''], chips:['Der Tod des Körpers','Das Karma bestimmt die neue Existenz','Leben: Jede Tat erzeugt Karma','Der Atman verlässt den Körper'],
+    answer:['Leben: Jede Tat erzeugt Karma','Der Tod des Körpers','Der Atman verlässt den Körper','Das Karma bestimmt die neue Existenz']},
+   {type:'assign', prompt:'In die Speichen sind fünf Erklärungen geritzt. Welcher Begriff gehört zu welcher?', sheet:'Welcher Begriff passt?',
+    items:[{t:'Die unsterbliche Seele, das göttliche Selbst im Menschen'},{t:'Die Summe aller guten und schlechten Taten'},
+           {t:'Der endlose Kreislauf von Geburt, Tod und Wiedergeburt'},{t:'Die Befreiung aus diesem Kreislauf'},
+           {t:'Die Pflicht und Ordnung, die für jeden Menschen gilt'}],
+    options:['Atman','Karma','Samsara','Moksha','Dharma','Brahma'], answer:[0,1,2,3,4]}
+  ]
+},
+{ id:'kasten', title:'Die Kammer der Kasten', dev:'वर्ण', tr:'varṇa – Stand, Farbe',
+  intro:`Eine Treppe mit fünf Stufen führt in die Tiefe. Auf jeder Stufe standen einst Menschen – und wer ganz unten stand, durfte Tempel wie diesen jahrhundertelang nicht betreten.\n<span class="voice">„Wer bist du, dass du hier eintrittst? Zeige, dass du die alte Ordnung kennst. Und dass du weißt, wann sie verboten wurde.“</span>`,
+  tips:['Von oben nach unten: Priester – Krieger und Herrscher – Händler und Bauern – Arbeiter und Diener. Die Dalits stehen außerhalb der vier Varnas.',
+        'Indien wurde 1947 unabhängig. Die Verfassung trat drei Jahre später in Kraft.'],
+  recap:'Varnas: Brahmanen (Priester, Gelehrte) · Kshatriyas (Krieger, Herrscher) · Vaishyas (Händler, Bauern) · Shudras (Arbeiter, Diener) · Dalits außerhalb, früher „Unberührbare“. Die Verfassung von 1950 verbietet Unberührbarkeit und Diskriminierung nach Kaste – auf dem Land wirkt das Kastenwesen trotzdem weiter.',
+  after:`<div class="quote">„Ich wurde als Hindu geboren, aber ich werde nicht als Hindu sterben.“<small>Bhimrao Ramji Ambedkar (1935), selbst Dalit und später einer der Väter der indischen Verfassung</small></div><p class="small">Die Stimme schweigt lange. Dann, leise: <span class="voice">„Ein Gesetz öffnet eine Tür. Aber geht man auch hindurch?“</span></p>`,
+  steps:[
+   {type:'assign', pyramid:true, prompt:'Stelle die alte Ordnung wieder her: Wer stand auf welcher Stufe?', sheet:'Wer steht hier?',
+    items:[{t:'Oberste Stufe'},{t:'Zweite Stufe'},{t:'Dritte Stufe'},{t:'Vierte Stufe'},{t:'Außerhalb der vier Stufen'}],
+    options:['Brahmanen','Kshatriyas','Vaishyas','Shudras','Dalits','Sadhus'], answer:[0,1,2,3,4]},
+   {type:'assign', prompt:'Auf den Stufen liegen Werkzeuge. Welche Aufgabe war welcher Gruppe zugewiesen?', sheet:'Welche Gruppe?',
+    items:[{t:'Die Veden lehren und Rituale ausführen'},{t:'Regieren und das Land verteidigen'},{t:'Handel treiben und Felder bestellen'},
+           {t:'Als Handwerker oder Diener arbeiten'},{t:'Tote verbrennen, Straßen reinigen, Leder gerben'}],
+    options:['Brahmanen','Kshatriyas','Vaishyas','Shudras','Dalits'], answer:[0,1,2,3,4]},
+   {type:'lock', prompt:'Am Ende der Treppe ein Zahlenschloss. Darüber eingeritzt:', html:`<p class="insc">„In welchem Jahr verbot die Verfassung Indiens die Unberührbarkeit und jede Diskriminierung nach Kaste?“</p>`, hash:1069218087}
+  ]
+},
+{ id:'schriften', title:'Die Bibliothek der Palmblätter', dev:'वेद', tr:'veda – Wissen',
+  intro:`Staub. Regale voller Palmblatt-Manuskripte, angefressen von Mäusen und Zeit. Irgendwo tropft Wasser. Vier Schriftrollen glühen schwach, auf jeder leuchtet eine fremde Ziffer.\n<span class="voice">„Lege die Schriften nach ihrem Alter – die älteste zuerst. Ihre Ziffern öffnen das Schloss.“</span>`,
+  tips:['Die Veden sind die ältesten Texte. Die Upanishaden bilden ihren Abschluss. Die Gita ist Teil des großen Epos. Die Puranas sind am jüngsten.',
+        'Reihenfolge: Rigveda – Upanishaden – Bhagavad Gita – Puranas. Übersetze die Ziffern mit der Tafel.'],
+  recap:'Rigveda (älteste Hymnen, Teil der Veden) → Upanishaden (philosophisch, Abschluss der Veden; Atman und Brahman) → Bhagavad Gita (im Mahabharata, Krishna und Arjuna) → Puranas (jüngere Göttermythen). Die Veden gelten als Shruti („das Gehörte“): Weise empfingen sie, kein Mensch gilt als ihr Verfasser.',
+  after:`<p>Ein Palmblatt fällt dir vor die Füße. Darauf steht: <em>Die Ziffern, die ihr „arabisch“ nennt, kamen aus Indien. Die Araber brachten sie nur nach Europa.</em></p>`,
+  steps:[
+   {type:'lock', prompt:'Lies die Rollen. Ordne sie im Kopf nach ihrem Alter und gib die vier Ziffern in dieser Reihenfolge ein.', scrolls:true, hash:2041644749},
+   {type:'mcq1', prompt:'Eine letzte Rolle öffnet sich von selbst:', q:'Die Veden gelten als „Shruti“ – als das „Gehörte“. Was bedeutet das?',
+    o:['Weise haben sie in tiefer Meditation „gehört“ – sie gelten als ewig und ohne menschlichen Verfasser.',
+       'Ein Prophet hat sie Wort für Wort von einem einzigen Gott empfangen und aufgeschrieben.',
+       'Brahma hat sie persönlich in Stein gemeißelt.'], c:0}
+  ]
+},
+{ id:'feste', title:'Der Hof der Feste', dev:'उत्सव', tr:'utsava – das Fest',
+  intro:`Ein offener Hof unter schwarzem Himmel. Hunderte Öllampen brennen – aber niemand ist da, der sie entzündet hat. Farbpulver auf den Steinen, ein zerrissenes Band, Fußspuren, die ins Wasser führen. Sechs Glocken hängen über dir.\n<span class="voice">„Jede Glocke läutet nur für die richtige Antwort.“</span>`,
+  tips:['Diwali = Lichter, Holi = Farben, Navaratri = neun Nächte, Raksha Bandhan = Band zwischen Geschwistern.',
+        'Das gesuchte Wort hat sechs Buchstaben, beginnt mit A und bedeutet „Nicht-Verletzen“.'],
+  recap:'Diwali (Lichterfest, Lakshmi) · Holi (Farben, Frühling) · Navaratri (neun Nächte, Durga; danach Dussehra) · Raksha Bandhan (Rakhi-Band) · Bad im Ganges (Reinigung von schlechtem Karma) · Prasad (gesegnete Speise) · Ahimsa = Nicht-Verletzen, Gandhis gewaltfreier Widerstand.',
+  steps:[
+   {type:'bells', prompt:'Beantworte die Rätsel der Glocken.',
+    qs:[{q:'Häuser voller Öllampen, Feuerwerk, die Göttin Lakshmi wird verehrt: Das Licht siegt über die Dunkelheit.', o:['Diwali','Holi','Navaratri'], c:0, l:'S'},
+        {q:'Menschen bewerfen sich mit buntem Farbpulver und feiern das Ende des Winters.', o:['Maha Shivaratri','Holi','Diwali'], c:1, l:'A'},
+        {q:'Neun Nächte lang wird die Göttin Durga geehrt. Am Ende brennen riesige Figuren des Dämons Ravana.', o:['Raksha Bandhan','Janmashtami','Navaratri'], c:2, l:'M'},
+        {q:'Eine Schwester bindet ihrem Bruder ein Band ums Handgelenk; er verspricht, sie zu beschützen.', o:['Raksha Bandhan','Holi','Diwali'], c:0, l:'H'},
+        {q:'Bei Sonnenaufgang steigen Gläubige in den Ganges. Was erhoffen sie sich?', o:['Heilung durch Mineralien im Wasser','Reinigung von schlechtem Karma','Glück beim Fischfang'], c:1, l:'I'},
+        {q:'Wie heißt die Speise, die im Tempel den Göttern dargebracht, gesegnet und dann an die Gläubigen verteilt wird?', o:['Puja','Havan','Prasad'], c:2, l:'A'}]},
+   {type:'text', prompt:'Die sechs Glocken schwingen, die Buchstaben glühen. Eine Inschrift erscheint:',
+    html:`<p class="insc">„Ordne die Zeichen. Sie ergeben den Grundsatz, mit dem Mahatma Gandhi Indien ohne Waffen in die Unabhängigkeit führte.“</p>`, hash:2684225091, showLetters:true}
+  ]
+},
+{ id:'heiligtum', title:'Das innerste Heiligtum', dev:'ब्रह्मन्', tr:'brahman – das Eine',
+  intro:`Das letzte Tor. Dahinter: Stille. Und ein Licht, das nicht von Fackeln kommt. In den Stein ist ein Vers aus dem Rigveda gemeißelt:\n<em>„Das Eine Seiende nennen die Weisen auf vielerlei Weise.“</em>\n<span class="voice">„Vishnu, Shiva, Ganesha, Durga … viele Namen. Doch wie heißt das Eine, aus dem alle Götter hervorgehen – die Weltseele, in die der befreite Atman eingeht?“</span>`,
+  tips:['Es ist nicht der Schöpfergott der Trimurti – aber sein Name ist fast gleich. Nur ein Buchstabe mehr.',
+        'Die Antwort: B _ _ _ _ _ N'],
+  recap:'Brahman = die eine, gestaltlose göttliche Wirklichkeit („Weltseele“). Die vielen Götter gelten als ihre Erscheinungsformen. Moksha: Der Atman wird aus dem Samsara befreit und geht in Brahman ein. Nicht verwechseln mit Brahma (Schöpfergott)!',
+  steps:[{type:'text', prompt:'Sprich den Namen des Einen aus.', hash:3392597915, near:{hash:542916247, msg:'Fast … Brahma ist nur ein Gott der Trimurti. Gesucht ist das Eine dahinter.'}}]
+}];
+
+/* ---------------- Spielstand ---------------- */
+function fresh(){return {name:'', start:0, room:-1, step:0, enter:[], time:[], err:[0,0,0,0,0,0,0], tips:[0,0,0,0,0,0,0], penalty:0,
+  done:false, timeout:false, end:0, flags:{}, sub:{}}}
+let S = fresh();
+try{ if(location.hash==='#reset'){localStorage.removeItem(KEY);history.replaceState(null,'',location.pathname)}
+     const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(fresh(),JSON.parse(raw)); }catch(e){}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} }
+const elapsed = () => ((S.done?S.end:Date.now()) - S.start)/1000 + S.penalty;
+const remaining = () => TOTAL - elapsed();
+
+/* ---------------- Audio-Engine ---------------- */
+const AU = {
+ ctx:null, vol:.8, muted:false, nb:null, bb:null, hb:null,
+ init(){
+  if(this.ctx){ if(this.ctx.state==='suspended') this.ctx.resume(); return; }
+  const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  const c = this.ctx = new AC();
+  this.comp = c.createDynamicsCompressor(); this.comp.threshold.value=-14; this.comp.ratio.value=6;
+  this.master = c.createGain(); this.master.gain.value=this.vol;
+  this.master.connect(this.comp); this.comp.connect(c.destination);
+  this.dry = c.createGain(); this.dry.connect(this.master);
+  this.verb = c.createConvolver(); this.verb.buffer = this.ir(5,2.6);
+  const w = c.createGain(); w.gain.value=.85; this.verb.connect(w); w.connect(this.master);
+  // Rauschpuffer
+  const len=c.sampleRate*4; this.nb=c.createBuffer(1,len,c.sampleRate); this.bb=c.createBuffer(1,len,c.sampleRate);
+  const n=this.nb.getChannelData(0), b=this.bb.getChannelData(0); let last=0;
+  for(let i=0;i<len;i++){n[i]=Math.random()*2-1; last=(last+.02*n[i])/1.02; b[i]=last*3.5}
+  this.ambience();
+ },
+ ir(dur,decay){
+  const c=this.ctx, len=c.sampleRate*dur, buf=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);
+   for(let i=0;i<len;i++){d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+   for(let k=0;k<8;k++){const p=Math.floor(c.sampleRate*(.02+Math.random()*.12)); d[p]+= (Math.random()>.5?1:-1)*.6}}
+  return buf;
+ },
+ out(node, wet=.4, dry=1, pan=0){
+  const c=this.ctx; let src=node;
+  if(pan && c.createStereoPanner){const p=c.createStereoPanner(); p.pan.value=pan; node.connect(p); src=p}
+  const d=c.createGain(); d.gain.value=dry; src.connect(d); d.connect(this.dry);
+  const s=c.createGain(); s.gain.value=wet; src.connect(s); s.connect(this.verb);
+ },
+ setVol(v){ this.vol=v; if(this.master) this.master.gain.setTargetAtTime(this.muted?0:v,this.ctx.currentTime,.1) },
+ mute(m){ this.muted=m; this.setVol(this.vol) },
+ noise(dur, brown=false){ const s=this.ctx.createBufferSource(); s.buffer=brown?this.bb:this.nb; s.loop=true;
+   s.loopStart=Math.random()*2; s.start(this.ctx.currentTime, Math.random()*2); s.stop(this.ctx.currentTime+dur); return s; },
+ env(g, t, a, peak, d, end=0.0001){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(end,t+a+d); },
+
+ ambience(){
+  const c=this.ctx, t=c.currentTime;
+  // Tanpura-Bordun: D – A – D
+  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.Q.value=.7;
+  const lfo=c.createOscillator(), lg=c.createGain(); lfo.frequency.value=.045; lg.gain.value=260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+  const dg=c.createGain(); dg.gain.value=0; dg.gain.linearRampToValueAtTime(.05,t+8); lp.connect(dg); this.out(dg,.5,.8);
+  [[73.42,'sawtooth',.5],[73.9,'sawtooth',.35],[110,'sawtooth',.25],[146.83,'triangle',.3],[55,'sine',.6]].forEach(([f,ty,g])=>{
+    const o=c.createOscillator(); o.type=ty; o.frequency.value=f; const gg=c.createGain(); gg.gain.value=g; o.connect(gg); gg.connect(lp); o.start();});
+  this.droneGain=dg;
+  // Tanpura-Zupfmuster
+  const pat=[110,146.83,146.83,73.42]; let k=0;
+  const pluck=()=>{ if(!this.ctx) return; const tt=c.currentTime; const f=pat[k++%4];
+    const o=c.createOscillator(); o.type='sawtooth'; o.frequency.value=f; const o2=c.createOscillator(); o2.type='sawtooth'; o2.frequency.value=f*1.003;
+    const bp=c.createBiquadFilter(); bp.type='lowpass'; bp.frequency.setValueAtTime(2400,tt); bp.frequency.exponentialRampToValueAtTime(400,tt+2.5);
+    const g=c.createGain(); this.env(g,tt,.01,.035,3.2); o.connect(bp); o2.connect(bp); bp.connect(g); this.out(g,.6,.6);
+    o.start(tt); o2.start(tt); o.stop(tt+3.4); o2.stop(tt+3.4); setTimeout(pluck, 1350); };
+  setTimeout(pluck, 3000);
+  // Wind
+  const wn=c.createBufferSource(); wn.buffer=this.nb; wn.loop=true;
+  const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=420; bp.Q.value=.9;
+  const wl=c.createOscillator(), wlg=c.createGain(); wl.frequency.value=.07; wlg.gain.value=260; wl.connect(wlg); wlg.connect(bp.frequency); wl.start();
+  const wg=c.createGain(); wg.gain.value=.035; const al=c.createOscillator(), alg=c.createGain(); al.frequency.value=.11; alg.gain.value=.025; al.connect(alg); alg.connect(wg.gain); al.start();
+  wn.connect(bp); bp.connect(wg); this.out(wg,.4,.9); wn.start();
+  // Fackelknistern
+  const crack=()=>{ if(!this.ctx) return; const tt=c.currentTime; const s=c.createBufferSource(); s.buffer=this.nb;
+    const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1800+Math.random()*2500; const g=c.createGain();
+    this.env(g,tt,.001,.03+Math.random()*.09,.02+Math.random()*.04); s.connect(hp); hp.connect(g); this.out(g,.1,1,Math.random()*1.6-.8);
+    s.start(tt,Math.random()*3); s.stop(tt+.1); setTimeout(crack, 40+Math.random()*(Math.random()<.2?900:260)); };
+  crack();
+  // Zufällige Geräusche
+  const ev=()=>{ if(!this.ctx) return; const r=Math.random();
+    if(r<.22) this.bell(110+Math.random()*80,.07,true); else if(r<.45) this.whisper(); else if(r<.62) this.creak(1.4,.5,Math.random()*1.6-.8);
+    else if(r<.82) this.drip(); else this.groan();
+    setTimeout(ev, 11000+Math.random()*17000); };
+  setTimeout(ev, 9000);
+ },
+ bell(f=220,g=.3,far=false){
+  if(!this.ctx) return; const c=this.ctx, t=c.currentTime;
+  const part=[[1,1,6],[2.01,.5,4.5],[2.76,.35,3.5],[4.1,.22,2.4],[5.43,.15,1.8],[6.8,.08,1.2]];
+  const bus=c.createGain(); bus.gain.value=g; this.out(bus, far?1:.55, far?.08:.7, (Math.random()-.5)*.6);
+  part.forEach(([r,a,d])=>{const o=c.createOscillator(); o.type='sine'; o.frequency.value=f*r*(1+(Math.random()-.5)*.002);
+    const gg=c.createGain(); this.env(gg,t,.004,a,d); o.connect(gg); gg.connect(bus); o.start(t); o.stop(t+d+.1)});
+ },
+ right(){ this.bell(392,.25); setTimeout(()=>this.bell(587.3,.18),140); setTimeout(()=>this.bell(784,.12),300) },
+ gong(){
+  if(!this.ctx) return; const c=this.ctx, t=c.currentTime; const bus=c.createGain(); bus.gain.value=.35; this.out(bus,.8,.6);
+  [[65,1,9],[65.8,.7,8],[98.3,.5,7],[131.5,.45,6],[173.2,.3,5],[221,.25,4],[297,.15,3]].forEach(([f,a,d])=>{
+   const o=c.createOscillator(); o.frequency.setValueAtTime(f*1.02,t); o.frequency.exponentialRampToValueAtTime(f,t+.4);
+   const g=c.createGain(); this.env(g,t,.02,a,d); o.connect(g); g.connect(bus); o.start(t); o.stop(t+d+.2)});
+  const s=this.noise(3); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; const g=c.createGain(); this.env(g,t,.5,.15,2.4); s.connect(lp); lp.connect(g); g.connect(bus);
+ },
+ creak(dur=1.8, vol=1, pan=0){
+  if(!this.ctx) return; const c=this.ctx, sr=c.sampleRate, len=Math.floor(dur*sr), buf=c.createBuffer(1,len,sr), d=buf.getChannelData(0);
+  let i=0, ph=Math.random()*9;
+  while(i<len){ const p=i/len; const rate=18+70*Math.pow(Math.sin(p*Math.PI),.7)*(.75+.25*Math.sin(p*23+ph))+Math.random()*8;
+    const amp=Math.pow(Math.sin(p*Math.PI),.4)*(.55+.45*Math.random());
+    d[i]+=amp; if(i+1<len) d[i+1]-=amp*.6; i+=Math.max(2,Math.floor(sr/rate)); }
+  const s=c.createBufferSource(); s.buffer=buf; const g=c.createGain(); g.gain.value=5*vol;
+  [[620,5],[1350,7],[2600,9],[3900,10]].forEach(([f,q])=>{const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f*(.85+Math.random()*.3); bp.Q.value=q; s.connect(bp); bp.connect(g)});
+  this.out(g,.6,.8,pan); s.start();
+ },
+ stoneDoor(){
+  if(!this.ctx) return; const c=this.ctx, t=c.currentTime;
+  const s=this.noise(2.6,true); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+  const g=c.createGain(); const curve=new Float32Array(64); for(let i=0;i<64;i++){const p=i/63; curve[i]=(Math.sin(p*Math.PI)*.9+.1)*(.6+.4*Math.random())*.9}
+  g.gain.setValueCurveAtTime(curve,t,2.4); s.connect(lp); lp.connect(g); this.out(g,.5,1);
+  setTimeout(()=>this.thud(),2300);
+ },
+ thud(){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; const o=c.createOscillator(); o.frequency.setValueAtTime(90,t); o.frequency.exponentialRampToValueAtTime(30,t+.5);
+  const g=c.createGain(); this.env(g,t,.005,.8,.7); o.connect(g); this.out(g,.7,1); o.start(t); o.stop(t+.8);
+  const s=this.noise(.4,true); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=200; const g2=c.createGain(); this.env(g2,t,.003,.9,.3); s.connect(lp); lp.connect(g2); this.out(g2,.6,1);
+ },
+ whisper(dur=2.4, vol=.5){
+  if(!this.ctx) return; const c=this.ctx, t=c.currentTime; const s=this.noise(dur+.2);
+  const f1=c.createBiquadFilter(), f2=c.createBiquadFilter(), hp=c.createBiquadFilter(); f1.type=f2.type='bandpass'; f1.Q.value=f2.Q.value=6; hp.type='highpass'; hp.frequency.value=500;
+  const V=[[700,1200],[300,2300],[500,900],[350,1900],[600,2600],[450,1500]];
+  for(let x=0;x<dur;x+=.11){const v=V[Math.random()*V.length|0]; f1.frequency.setTargetAtTime(v[0],t+x,.03); f2.frequency.setTargetAtTime(v[1],t+x,.03)}
+  const g=c.createGain(); g.gain.setValueAtTime(0,t); for(let x=0;x<dur;x+=.16+Math.random()*.12){g.gain.setTargetAtTime(Math.random()<.2?0:vol*(.5+Math.random()*.6),t+x,.04)} g.gain.setTargetAtTime(0,t+dur,.1);
+  s.connect(hp); hp.connect(f1); hp.connect(f2); f1.connect(g); f2.connect(g); this.out(g,.9,.5,Math.random()*1.8-.9);
+ },
+ drip(){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; const o=c.createOscillator(); o.frequency.setValueAtTime(1500+Math.random()*600,t); o.frequency.exponentialRampToValueAtTime(500,t+.06);
+  const g=c.createGain(); this.env(g,t,.002,.12,.08); o.connect(g); this.out(g,1,.15,Math.random()*1.4-.7); o.start(t); o.stop(t+.15);
+ },
+ groan(dur=3, vol=.12){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(95,t); o.frequency.exponentialRampToValueAtTime(55,t+dur);
+  const vb=c.createOscillator(), vg=c.createGain(); vb.frequency.value=5; vg.gain.value=3; vb.connect(vg); vg.connect(o.frequency); vb.start(t); vb.stop(t+dur);
+  const f1=c.createBiquadFilter(); f1.type='bandpass'; f1.frequency.value=520; f1.Q.value=5; const f2=c.createBiquadFilter(); f2.type='bandpass'; f2.frequency.value=900; f2.Q.value=6;
+  const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+dur*.4); g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); this.out(g,.9,.4,Math.random()-.5); o.start(t); o.stop(t+dur);
+ },
+ wrong(){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; this.thud();
+  const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; const g=c.createGain(); this.env(g,t,.01,.18,1.4); lp.connect(g); this.out(g,.7,.7);
+  [146.8,155.6,207.6,220].forEach(f=>{const o=c.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*.8,t+1.4); o.connect(lp); o.start(t); o.stop(t+1.5)});
+  setTimeout(()=>this.whisper(1.2,.7),250);
+ },
+ screech(){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; const ws=c.createWaveShaper(); const cv=new Float32Array(256); for(let i=0;i<256;i++){const x=i/128-1; cv[i]=Math.tanh(x*4)} ws.curve=cv;
+  const g=c.createGain(); this.env(g,t,.02,.55,1.2); ws.connect(g); this.out(g,.5,1);
+  for(let k=0;k<6;k++){const o=c.createOscillator(); o.type='sawtooth'; const f=900+Math.random()*1500; o.frequency.setValueAtTime(f,t); o.frequency.linearRampToValueAtTime(f*1.25,t+1);
+    const l=c.createOscillator(), lg=c.createGain(); l.frequency.value=6+Math.random()*4; lg.gain.value=60; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+1.3);
+    const og=c.createGain(); og.gain.value=.12; o.connect(og); og.connect(ws); o.start(t); o.stop(t+1.3)}
+  const s=this.noise(1); const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3000; const ng=c.createGain(); this.env(ng,t,.01,.4,.8); s.connect(hp); hp.connect(ng); ng.connect(ws);
+  this.thud();
+ },
+ heart(on){
+  if(!this.ctx) return; clearInterval(this.hb); if(!on) return;
+  const beat=()=>{const c=this.ctx,t=c.currentTime;[0,.22].forEach((d,i)=>{const o=c.createOscillator(); o.frequency.setValueAtTime(70,t+d); o.frequency.exponentialRampToValueAtTime(38,t+d+.15);
+    const g=c.createGain(); this.env(g,t+d,.008,i?.35:.5,.18); o.connect(g); this.out(g,.2,1); o.start(t+d); o.stop(t+d+.3)})};
+  beat(); this.hb=setInterval(beat, 900);
+ },
+ moksha(){
+  if(!this.ctx) return; const c=this.ctx,t=c.currentTime; this.heart(false);
+  if(this.droneGain) this.droneGain.gain.setTargetAtTime(.012,t,2);
+  const bus=c.createGain(); bus.gain.setValueAtTime(0,t); bus.gain.linearRampToValueAtTime(.12,t+4); bus.gain.linearRampToValueAtTime(0,t+16); this.out(bus,.9,.5);
+  [293.66,440,587.33,880,1174.7].forEach(f=>{const o=c.createOscillator(); o.type='sine'; o.frequency.value=f; const l=c.createOscillator(),lg=c.createGain(); l.frequency.value=.2+Math.random()*.3; lg.gain.value=1.5; l.connect(lg); lg.connect(o.frequency); l.start(t); o.connect(bus); o.start(t); o.stop(t+16); l.stop(t+16)});
+  [0,1200,2600,4200].forEach((d,i)=>setTimeout(()=>this.bell([587.33,440,880,293.66][i],.2),d));
+ }
+};
+
+/* ---------------- Visuelles: Mandala, Glut, Fackeln ---------------- */
+(function mandala(){
+ const m=$('#mandala'); let s='';
+ for(let r=20;r<=95;r+=15) s+=`<circle r="${r}" fill="none" stroke="#e0aa48" stroke-width=".4"/>`;
+ for(let ring=0;ring<4;ring++){const n=8+ring*8, R=28+ring*17, L=9+ring*2;
+  for(let i=0;i<n;i++){const a=i*360/n; s+=`<g transform="rotate(${a}) translate(0 ${-R})"><path d="M0 ${-L} C${L*.6} ${-L*.3} ${L*.6} ${L*.4} 0 ${L*.6} C${-L*.6} ${L*.4} ${-L*.6} ${-L*.3} 0 ${-L}z" fill="none" stroke="#e0aa48" stroke-width=".5"/></g>`}}
+ s+=`<text y="9" text-anchor="middle" font-size="26" fill="#e0aa48" font-family="Noto Serif Devanagari,serif">ॐ</text>`;
+ m.innerHTML=s;
+})();
+(function embers(){
+ const cv=$('#embers'), cx=cv.getContext('2d'); let W,H,P=[];
+ const rs=()=>{W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio}; rs(); addEventListener('resize',rs);
+ const mk=()=>({x:Math.random()*W,y:H+Math.random()*H*.5,v:(.3+Math.random()*.9)*devicePixelRatio,r:(.6+Math.random()*1.8)*devicePixelRatio,p:Math.random()*6,l:1});
+ for(let i=0;i<38;i++){const e=mk(); e.y=Math.random()*H; P.push(e)}
+ const torches=$$('.torch');
+ let ft=0;
+ (function loop(ts){
+  cx.clearRect(0,0,W,H);
+  for(const e of P){e.y-=e.v; e.x+=Math.sin(e.p+=.02)*.5; const a=Math.max(0,Math.min(1,e.y/H))*.8;
+   cx.fillStyle=`rgba(255,${120+Math.random()*60|0},40,${a})`; cx.beginPath(); cx.arc(e.x,e.y,e.r,0,7); cx.fill(); if(e.y<-10) Object.assign(e,mk())}
+  if(ts-ft>70){ft=ts; torches.forEach(t=>{t.style.opacity=(.65+Math.random()*.35).toFixed(2); t.style.transform=`scale(${(0.97+Math.random()*.06).toFixed(3)})`})}
+  requestAnimationFrame(loop);
+ })(0);
+})();
+function shadowPass(){ const s=$('#shadow'); s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); if(AU.ctx) AU.whisper(2,.35) }
+setInterval(()=>{ if(S.room>=0 && !S.done && Math.random()<.5) shadowPass() }, 55000);
+
+/* ---------------- UI-Helfer ---------------- */
+const stage=$('#stage');
+function toast(msg, good=false, ms=2600){ const t=$('#toast'); t.innerHTML=msg; t.className='on'+(good?' good':''); clearTimeout(toast.h); toast.h=setTimeout(()=>t.className='',ms) }
+function archSVG(){ return `<svg class="arch" viewBox="0 0 320 70"><path d="M10 68 V40 Q10 30 22 28 Q30 10 50 12 Q62 0 80 8 Q100 -2 120 8 Q140 -6 160 4 Q180 -6 200 8 Q220 -2 240 8 Q258 0 270 12 Q290 10 298 28 Q310 30 310 40 V68" fill="none" stroke="#d9a441" stroke-width="1.4"/><path d="M30 68 V44 Q30 36 40 34 Q48 20 64 22 Q74 12 90 18 Q106 8 124 16 Q142 6 160 12 Q178 6 196 16 Q214 8 230 18 Q246 12 256 22 Q272 20 280 34 Q290 36 290 44 V68" fill="none" stroke="#8a6a3a" stroke-width="1"/><circle cx="160" cy="30" r="5" fill="none" stroke="#d9a441"/><text x="160" y="56" font-size="14" text-anchor="middle" fill="#c2402a" font-family="Noto Serif Devanagari,serif">ॐ</text></svg>` }
+function typeText(el, html, speed=16){
+ return new Promise(res=>{
+  const tmp=document.createElement('div'); tmp.innerHTML=html.replace(/\n/g,'<br><br>');
+  el.innerHTML=''; const nodes=[];
+  (function walk(src,dst){ for(const n of [...src.childNodes]){ if(n.nodeType===3){const t=document.createTextNode(''); dst.appendChild(t); nodes.push([t,n.textContent])} else {const c=n.cloneNode(false); dst.appendChild(c); walk(n,c)} } })(tmp,el);
+  let i=0,j=0,skip=false; const done=()=>{nodes.forEach(([t,s])=>t.textContent=s); el.removeEventListener('click',sk); res()};
+  const sk=()=>{skip=true}; el.addEventListener('click',sk);
+  (function step(){ if(skip) return done(); if(i>=nodes.length) return done(); const [t,s]=nodes[i];
+    t.textContent=s.slice(0,++j); if(j>=s.length){i++;j=0} setTimeout(step, /[.,!?…“]/.test(s[j-1]||'')?speed*8:speed) })();
+ });
+}
+function openSheet(title, options, cb, used=[]){
+ $('#sheetTitle').textContent=title; const box=$('#sheetOpts'); box.innerHTML='';
+ options.forEach((o,i)=>{const b=document.createElement('button'); b.className='opt'+(used.includes(i)?' used':''); b.innerHTML=o; b.onclick=()=>{closeSheet(); cb(i)}; box.appendChild(b)});
+ $('#sheet').classList.add('on');
+}
+function closeSheet(){ $('#sheet').classList.remove('on') }
+$('#sheet').addEventListener('click',e=>{ if(e.target.id==='sheet') closeSheet() });
+function modal(html, btn='Weiter'){
+ return new Promise(res=>{ $('#modalBody').innerHTML=html+`<button class="btn" id="mOk">${btn}</button>`; $('#modal').classList.add('on');
+   $('#mOk').onclick=()=>{ $('#modal').classList.remove('on'); res(true) }; });
+}
+function confirmBox(html){
+ return new Promise(res=>{ $('#modalBody').innerHTML=html+`<div class="row"><button class="btn ghost" id="mNo">Abbrechen</button><button class="btn" id="mYes">Ja</button></div>`;
+  $('#modal').classList.add('on'); $('#mNo').onclick=()=>{$('#modal').classList.remove('on');res(false)}; $('#mYes').onclick=()=>{$('#modal').classList.remove('on');res(true)} });
+}
+let scaring=false;
+async function scare(){
+ if(scaring) return; scaring=true;
+ const sc=$('#scare'); await sleep(200); sc.classList.add('on'); AU.screech(); vib([80,40,200]);
+ await sleep(650); sc.classList.remove('on'); const f=$('#flash'); f.style.transition='none'; f.style.opacity=.85; requestAnimationFrame(()=>{f.style.transition='opacity 1s'; f.style.opacity=0});
+ scaring=false;
+}
+async function doors(between){
+ const d=$('#doors'); d.classList.add('shut'); AU.stoneDoor(); await sleep(1500); AU.thud(); vib(60);
+ await between(); window.scrollTo(0,0); await sleep(500); AU.creak(1.9,1); d.classList.remove('shut'); await sleep(1400);
+}
+function wrongFx(el){ AU.wrong(); vib([100,50,100]); if(el){el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake')} }
+function addErr(){ S.err[S.room]++; save();
+ if(!S.flags.errScare && S.err[S.room]>=3){ S.flags.errScare=true; save(); setTimeout(scare,400) } }
+
+/* ---------------- Zeitmessung / HUD ---------------- */
+function hudTick(){
+ if(S.room<0 || S.done) return;
+ const r=remaining(); $('#timer').textContent=fmt(r);
+ if(r<=300 && !S.flags.t5){ S.flags.t5=true; save(); scare(); toast('Noch 5 Minuten. Der Tempel wird ungeduldig …',false,3500) }
+ const danger=r<=300; document.body.classList.toggle('danger',danger);
+ if(danger!==hudTick.d){ hudTick.d=danger; AU.heart(danger) }
+ if(r<=0) timeout();
+}
+setInterval(hudTick, 250);
+$('#sndBtn').onclick=()=>$('#volWrap').classList.toggle('on');
+$('#vol').oninput=e=>AU.setVol(e.target.value/100);
+$('#muteBtn').onclick=e=>{ AU.mute(!AU.muted); e.target.textContent=AU.muted?'Ton an':'Ton aus'; $('#sndBtn').textContent=AU.muted?'✕':'♪' };
+
+/* ---------------- Intro ---------------- */
+function renderIntro(){
+ $('#hud').classList.remove('on');
+ stage.innerHTML=`<div class="title fadein">
+   <div class="om">ॐ</div>
+   <div class="sub">Breakout · Ethik 10 · Hinduismus</div>
+   <h1>Der verfluchte Tempel</h1>
+   <div class="roomhead"><div class="dev">मंदिर<small>mandir – der Tempel</small></div></div>
+  </div>
+  <div class="tablet fadein">
+   <p class="narr">Sieben Kammern. Fünfunddreißig Minuten. Nur wer den Tempel versteht, kommt wieder heraus.</p>
+   <div class="headset"><svg viewBox="0 0 40 40" fill="none" stroke="#d9a441" stroke-width="2"><path d="M6 24v-4a14 14 0 0 1 28 0v4"/><rect x="4" y="23" width="8" height="12" rx="3"/><rect x="28" y="23" width="8" height="12" rx="3"/></svg>
+    <span>Setz jetzt deine Kopfhörer auf und stell das Handy laut. Lautlos-Modus aus!</span></div>
+   <p style="margin:16px 0 6px">Dein Name (Vorname + Anfangsbuchstabe Nachname):</p>
+   <input class="namein" id="nm" maxlength="30" autocomplete="off" placeholder="z. B. Lena K.">
+   <button class="btn" id="go">Den Tempel betreten</button>
+   <p class="small" style="margin-top:12px">Wichtig: Lade die Seite während des Spiels nicht neu und schließe den Tab nicht. Falls doch: Dein Fortschritt bleibt gespeichert, die Zeit läuft aber weiter.</p>
+  </div>`;
+ $('#go').onclick=async()=>{
+  const n=$('#nm').value.trim(); if(n.length<2){ toast('Bitte gib deinen Namen ein.'); return }
+  AU.init(); S.name=n; save(); try{ navigator.wakeLock && navigator.wakeLock.request('screen') }catch(e){}
+  AU.gong(); vib(80);
+  stage.innerHTML=`<div class="tablet fadein"><p class="narr" id="pro"></p><button class="btn hidden" id="go2">Weiter</button></div>`;
+  setTimeout(()=>AU.creak(2.2,1,-.3),1800);
+  await typeText($('#pro'),`Madurai, Südindien. Kurz nach Mitternacht.\nBei der Führung durch den riesigen Tempel bist du zurückgeblieben – nur ein Blick in eine Seitenkammer. Als du dich umdrehst, ist die Gruppe verschwunden. Die Öllampen erlöschen, eine nach der anderen.\n<span class="voice">„Willkommen“</span>, flüstert es aus den Wänden. <span class="voice">„Viele kamen nur, um zu schauen. Keiner hat verstanden. Wer hinaus will, muss beweisen, dass er diesen Ort begreift. Du hast fünfunddreißig Minuten. Danach gehört deine Seele dem Tempel.“</span>`);
+  AU.whisper(2.5,.6);
+  const b=$('#go2'); b.classList.remove('hidden'); b.textContent='Ich stelle mich dem Tempel';
+  b.onclick=()=>{ AU.init(); S.start=Date.now(); S.room=0; S.step=0; S.enter[0]=Date.now(); save(); doors(async()=>renderRoom()) };
+ };
+}
+
+/* ---------------- Kammern ---------------- */
+async function renderRoom(){
+ closeSheet(); const R=ROOMS[S.room];
+ $('#hud').classList.add('on'); $('#rNum').textContent=S.room+1; hudTick();
+ stage.innerHTML=`<div class="fadein">${archSVG()}
+   <div class="roomhead"><div class="num">Kammer ${S.room+1}</div><h1>${R.title}</h1><div class="dev">${R.dev}<small>${R.tr}</small></div></div>
+   <div class="tablet"><p class="narr" id="narr"></p></div>
+   <div id="puzzle"></div>
+   <button class="btn ghost" id="tipBtn">Tipp nehmen (+1 Minute)</button>
+  </div>`;
+ const narr=$('#narr');
+ $('#tipBtn').onclick=takeTip; updTipBtn();
+ renderStep();
+ if(S.step===0 && !S.sub['intro'+S.room]){ S.sub['intro'+S.room]=1; save(); typeText(narr,R.intro) }
+ else narr.innerHTML=R.intro.replace(/\n/g,'<br><br>');
+}
+function updTipBtn(){ const b=$('#tipBtn'); if(!b) return; const n=S.tips[S.room]; const R=ROOMS[S.room];
+ if(n>=R.tips.length){ b.textContent='Keine weiteren Tipps'; b.disabled=true } else { b.textContent=`Tipp ${n+1} von ${R.tips.length} nehmen (+1 Minute)`; b.disabled=false } }
+async function takeTip(){
+ const R=ROOMS[S.room], n=S.tips[S.room]; if(n>=R.tips.length) return;
+ const ok=await confirmBox(`<p class="prompt">Einen Tipp nehmen?</p><p>Der Tempel verlangt einen Preis: <b>1 Minute</b> deiner Zeit.</p>`); if(!ok) return;
+ S.tips[S.room]++; S.penalty+=PEN; save(); AU.whisper(1.6,.6); hudTick(); updTipBtn(); showTips();
+}
+function showTips(){
+ const R=ROOMS[S.room]; let box=$('#tipsBox'); if(!S.tips[S.room]) return;
+ if(!box){ box=document.createElement('div'); box.id='tipsBox'; box.className='tablet'; $('#tipBtn').before(box) }
+ box.innerHTML='<p class="prompt">Flüstern aus der Dunkelheit</p>'+R.tips.slice(0,S.tips[S.room]).map(t=>`<p class="voice" style="margin:6px 0">${t}</p>`).join('');
+}
+function renderStep(){
+ const R=ROOMS[S.room], st=R.steps[S.step], box=$('#puzzle'); box.innerHTML=''; showTips();
+ const wrap=document.createElement('div'); wrap.className='tablet fadein'; box.appendChild(wrap);
+ const total=R.steps.length; const head=total>1?`<p class="small" style="margin:0 0 6px">Rätsel ${S.step+1} von ${total}</p>`:'';
+ ({assign:pAssign, order:pOrder, lock:pLock, text:pText, bells:pBells, mcq1:pMcq1})[st.type](wrap, st, head);
+}
+async function stepSolved(){
+ AU.right(); vib(40); toast('Richtig. Der Stein gibt nach …',true);
+ const R=ROOMS[S.room]; S.step++; save();
+ if(S.step<R.steps.length){ await sleep(900); AU.creak(1.2,.6); renderStep(); window.scrollTo({top:$('#puzzle').offsetTop-80,behavior:'smooth'}); return }
+ // Kammer gelöst
+ S.time[S.room]=(Date.now()-S.enter[S.room])/1000; save();
+ await sleep(900);
+ if(R.after) await modal(`<p class="prompt">${R.title} – gelöst</p>${R.after}`);
+ if(S.room===ROOMS.length-1) return finish();
+ S.room++; S.step=0; S.enter[S.room]=Date.now(); save();
+ await doors(async()=>{ await renderRoom() });
+ if(ROOMS[S.room].scare && !S.flags['sc'+S.room]){ S.flags['sc'+S.room]=1; save(); await sleep(2600); scare() }
+}
+
+/* --- Zuordnen --- */
+function pAssign(w, st, head){
+ const key='a'+S.room+'_'+S.step; const sel=S.sub[key]||Array(st.items.length).fill(-1);
+ const order=S.sub[key+'o']||(S.sub[key+'o']=shuffle(st.options.map((_,i)=>i))); save();
+ let html=head+`<p class="prompt">${st.prompt}</p>`;
+ if(st.pyramid) html+=`<svg viewBox="0 0 200 120" style="width:70%;display:block;margin:0 auto 10px"><g fill="none" stroke="#d9a441" stroke-width="1.2"><path d="M100 6 L124 30 H76Z"/><path d="M76 30 H124 L146 54 H54Z"/><path d="M54 54 H146 L168 78 H32Z"/><path d="M32 78 H168 L190 102 H10Z"/></g><g font-family="Cinzel,serif" font-size="9" fill="#a8957a" text-anchor="middle"><text x="100" y="25">1</text><text x="100" y="47">2</text><text x="100" y="71">3</text><text x="100" y="95">4</text></g><path d="M10 112 H190" stroke="#9b1c1c" stroke-dasharray="4 4"/><text x="100" y="119" font-size="7" fill="#c2402a" text-anchor="middle" font-family="Cormorant Garamond,serif">außerhalb</text></svg>`;
+ html+=`<div class="assign">`+st.items.map((it,i)=>{
+   const val=sel[i]>=0?st.options[sel[i]]:'— wählen —';
+   if(st.niche) return `<div class="niche"><div class="no">${['I','II','III','IV','V'][i]}</div><div><div class="insc">${it.t}</div><button class="pick ${sel[i]>=0?'set':''}" data-i="${i}">${val}</button></div></div>`;
+   return `<div class="slot ${it.ico?'':'textonly'}">${it.ico?`<div class="ico">${SYM[it.ico]}</div>`:''}<div>${it.t?`<div class="lbl">${it.t}</div>`:''}<button class="pick ${sel[i]>=0?'set':''}" data-i="${i}">${val}</button></div></div>`;
+ }).join('')+`</div><button class="btn" id="chk">Prüfen</button>`;
+ w.innerHTML=html;
+ $$('.pick',w).forEach(b=>b.onclick=()=>{ const i=+b.dataset.i;
+   openSheet(st.sheet, order.map(k=>st.options[k]), j=>{ sel[i]=order[j]; S.sub[key]=sel; save(); AU.drip(); pAssign(w,st,head) }, order.map((k,j)=>sel.includes(k)?j:-1).filter(x=>x>=0)) });
+ $('#chk',w).onclick=()=>{
+  if(sel.includes(-1)){ toast('Fülle erst alle Felder aus.'); return }
+  const right=sel.filter((v,i)=>v===st.answer[i]).length;
+  if(right===st.items.length) stepSolved();
+  else { addErr(); wrongFx(w); toast(`${right} von ${st.items.length} stimmen. Der Stein bleibt verschlossen.`) }
+ };
+}
+/* --- Reihenfolge --- */
+function pOrder(w, st, head){
+ const key='o'+S.room+'_'+S.step; const placed=S.sub[key]||Array(st.slots.length).fill(null);
+ const pool=st.chips.filter(c=>!placed.includes(c));
+ let html=head+`<p class="prompt">${st.prompt}</p>`;
+ if(st.wheel){ const seg=5, lit=1+placed.filter(Boolean).length; let p='';
+   for(let i=0;i<seg;i++){const a0=(i*72-90)*Math.PI/180,a1=((i+1)*72-92)*Math.PI/180; const x0=100+80*Math.cos(a0),y0=100+80*Math.sin(a0),x1=100+80*Math.cos(a1),y1=100+80*Math.sin(a1);
+     p+=`<path d="M100 100 L${x0} ${y0} A80 80 0 0 1 ${x1} ${y1}Z" fill="${i<lit?'rgba(224,170,72,.35)':'rgba(40,25,15,.6)'}" stroke="#d9a441" stroke-width="1.2"/>`}
+   html+=`<svg class="wheelsvg" viewBox="0 0 200 200">${p}<circle cx="100" cy="100" r="86" fill="none" stroke="#8a6a3a" stroke-width="3"/><circle cx="100" cy="100" r="16" fill="#140e0c" stroke="#d9a441"/><text x="100" y="106" text-anchor="middle" font-family="Noto Serif Devanagari,serif" font-size="16" fill="#c2402a">ॐ</text></svg>` }
+ html+=`<div class="oslots">`;
+ let n=1;
+ if(st.fixed) html+=`<div class="oslot full fixed"><span class="n">${n++}</span><span>${st.fixed}</span></div>`;
+ html+=placed.map((p,i)=>`<div class="oslot ${p?'full':''}" data-i="${i}"><span class="n">${n++}</span><span>${p||(st.slots[i]?`<span class="small">${st.slots[i]} …</span>`:'<span class="small">antippen …</span>')}</span></div>`).join('');
+ if(st.fixed) html+=`<div class="oslot fixed"><span class="n">↺</span><span class="small">… und wieder: Geburt in einem neuen Körper</span></div>`;
+ html+=`</div><div class="pool">`+pool.map(c=>`<button class="chip">${c}</button>`).join('')+`</div><button class="btn" id="chk">Prüfen</button>`;
+ w.innerHTML=html;
+ $$('.chip',w).forEach(b=>b.onclick=()=>{ const i=placed.indexOf(null); if(i<0) return; placed[i]=b.textContent; S.sub[key]=placed; save(); AU.drip(); pOrder(w,st,head) });
+ $$('.oslot[data-i]',w).forEach(s=>s.onclick=()=>{ const i=+s.dataset.i; if(!placed[i]) return; placed[i]=null; S.sub[key]=placed; save(); pOrder(w,st,head) });
+ $('#chk',w).onclick=()=>{
+  if(placed.includes(null)){ toast('Fülle erst alle Plätze.'); return }
+  if(placed.every((p,i)=>p===st.answer[i])) stepSolved();
+  else { addErr(); wrongFx(w); toast('Das Rad knirscht – und dreht sich zurück. Falsche Reihenfolge.') }
+ };
+}
+/* --- Zahlenschloss --- */
+function pLock(w, st, head){
+ const key='l'+S.room+'_'+S.step; const dg=S.sub[key]||[0,0,0,0];
+ let html=head+`<p class="prompt">${st.prompt}</p>`+(st.html||'');
+ if(st.scrolls){
+  const sc=shuffle([['Rigveda','Uralte Hymnen an Götter wie Agni und Indra – jahrhundertelang nur auswendig weitergegeben, lange bevor man sie aufschrieb.','७'],
+   ['Upanishaden','Philosophische Gespräche über Atman und Brahman. Sie bilden den Abschluss der Veden.','३'],
+   ['Bhagavad Gita','Teil des großen Epos Mahabharata: Krishna erklärt dem Krieger Arjuna vor der Schlacht seine Pflicht.','९'],
+   ['Puranas','Jüngere Sammlungen von Göttermythen und Legenden, aufgeschrieben bis ins Mittelalter.','२']]);
+  S.sub[key+'s']=S.sub[key+'s']||sc; save();
+  html+=S.sub[key+'s'].map(([t,d,g])=>`<div class="scroll"><b>${t}</b><p>${d}</p><span class="glyph">${g}</span></div>`).join('');
+  html+=`<p class="small" style="margin:12px 0 0">In die Wand geritzt:</p><div class="key">`+'०१२३४५६७८९'.split('').map((c,i)=>`<div><div class="t">${c}</div><div class="b">${i}</div></div>`).join('')+`</div>`;
+ }
+ html+=`<div class="lock">`+dg.map((d,i)=>`<div class="wheel"><button data-i="${i}" data-d="1">▲</button><div class="d">${d}</div><button data-i="${i}" data-d="-1">▼</button></div>`).join('')+`</div><button class="btn" id="chk">Schloss öffnen</button>`;
+ w.innerHTML=html;
+ $$('.wheel button',w).forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; dg[i]=(dg[i]+ +b.dataset.d+10)%10; S.sub[key]=dg; save(); b.parentNode.querySelector('.d').textContent=dg[i];
+   if(AU.ctx){const c=AU.ctx,t=c.currentTime,s=c.createBufferSource(); s.buffer=AU.nb; const g=c.createGain(); AU.env(g,t,.001,.25,.03); const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2500; s.connect(bp); bp.connect(g); AU.out(g,.2,1); s.start(t); s.stop(t+.06)} });
+ $('#chk',w).onclick=()=>{ if(fnv('mandir:'+dg.join(''))===st.hash){ AU.creak(1,.8); stepSolved() } else { addErr(); wrongFx(w); toast('Das Schloss rührt sich nicht.') } };
+}
+/* --- Texteingabe --- */
+function pText(w, st, head){
+ let html=head+`<p class="prompt">${st.prompt}</p>`+(st.html||'');
+ if(st.showLetters){ const L=ROOMS[S.room].steps[0].qs.map(q=>q.l); html+=`<div class="bells">`+L.map(l=>`<div class="bell lit">${l}</div>`).join('')+`</div>` }
+ html+=`<input class="txtin" id="ti" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="…"><button class="btn" id="chk">Aussprechen</button>`;
+ w.innerHTML=html;
+ const go=()=>{ const v=norm($('#ti').value); if(!v) return; const h=fnv('mandir:'+v);
+   if(h===st.hash) stepSolved();
+   else if(st.near && h===st.near.hash){ addErr(); wrongFx(w); toast(st.near.msg,false,4200) }
+   else { addErr(); wrongFx(w); toast('Die Stimme lacht. Das ist es nicht.') } };
+ $('#chk',w).onclick=go; $('#ti',w).onkeydown=e=>{ if(e.key==='Enter') go() };
+}
+/* --- Glocken (Multiple Choice mit Buchstaben) --- */
+function pBells(w, st, head){
+ const key='b'+S.room; const ok=S.sub[key]||Array(st.qs.length).fill(false);
+ let html=head+`<p class="prompt">${st.prompt}</p><div class="bells">`+st.qs.map((q,i)=>`<div class="bell ${ok[i]?'lit':''}">${ok[i]?q.l:'?'}</div>`).join('')+`</div>`;
+ html+=st.qs.map((q,i)=>`<div class="mcq ${ok[i]?'solved':''}" data-q="${i}"><div class="q"><b>${i+1}.</b> ${q.q}</div>`+q.o.map((o,j)=>`<button class="opt ${ok[i]&&j===q.c?'right':''}" data-j="${j}">${o}</button>`).join('')+`</div>`).join('');
+ w.innerHTML=html;
+ $$('.mcq',w).forEach(m=>{ const i=+m.dataset.q; $$('.opt',m).forEach(b=>b.onclick=()=>{
+   if(ok[i]) return; if(+b.dataset.j===st.qs[i].c){ ok[i]=true; S.sub[key]=ok; save(); AU.bell(330+i*55,.25); vib(30); pBells(w,st,head);
+     if(ok.every(Boolean)) setTimeout(stepSolved,900) }
+   else { addErr(); wrongFx(m); b.disabled=true; b.style.opacity=.35 } }) });
+}
+/* --- Einzelne Multiple-Choice-Frage --- */
+function pMcq1(w, st, head){
+ w.innerHTML=head+`<p class="prompt">${st.prompt}</p><div class="mcq"><div class="q">${st.q}</div>`+st.o.map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join('')+`</div>`;
+ $$('.opt',w).forEach(b=>b.onclick=()=>{ if(+b.dataset.j===st.c) stepSolved(); else { addErr(); wrongFx(w); b.disabled=true; b.style.opacity=.35 } });
+}
+
+/* ---------------- Ende ---------------- */
+async function finish(){
+ S.done=true; S.end=Date.now(); save(); AU.heart(false); document.body.classList.remove('danger');
+ $('#light').classList.add('on'); AU.moksha(); vib([50,50,50]);
+ stage.innerHTML=`<div class="tablet fadein" style="margin-top:20vh"><p class="narr" id="end"></p><button class="btn hidden" id="toRes">Zur Auswertung</button></div>`;
+ await typeText($('#end'),`Das Tor zerfällt zu Staub. Warmes Licht flutet die Kammer, die Stimme verstummt.\n<em>Moksha.</em> Du bist frei – zumindest aus diesem Tempel.`,22);
+ setTimeout(()=>$('#light').classList.remove('on'),3000);
+ const b=$('#toRes'); b.classList.remove('hidden'); b.onclick=()=>results();
+}
+async function timeout(){
+ if(S.done) return; S.done=true; S.timeout=true; S.end=S.start+(TOTAL-S.penalty)*1000; save(); closeSheet(); $('#modal').classList.remove('on');
+ AU.heart(false); await scare(); document.body.classList.add('danger');
+ stage.innerHTML=`<div class="tablet fadein" style="margin-top:20vh"><p class="narr" id="end"></p><button class="btn hidden" id="toRes">Zur Auswertung</button></div>`;
+ AU.groan(4,.2);
+ await typeText($('#end'),`Die letzte Lampe erlischt. Das Rad dreht sich weiter – mit dir.\n<span class="voice">„Deine Seele gehört nun dem Tempel … bis zur nächsten Wiedergeburt.“</span>`,22);
+ const b=$('#toRes'); b.classList.remove('hidden'); b.onclick=()=>{document.body.classList.remove('danger'); results()};
+}
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function makeCode(name, rooms, total, errs, tips){
+ total=Math.min(4095,Math.round(total)); errs=Math.min(63,errs); tips=Math.min(15,tips);
+ const payload=((rooms*4096+total)*64+errs)*16+tips; const chk=fnv(norm(name)+'|'+payload+'|mandir')%1024;
+ let v=payload*1024+chk, s=''; for(let i=0;i<7;i++){ s=B32[v%32]+s; v=Math.floor(v/32) } return s.slice(0,4)+'-'+s.slice(4);
+}
+function readCode(name, code){
+ const c=code.toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length!==7) return null; let v=0;
+ for(const ch of c){ const k=B32.indexOf(ch); if(k<0) return null; v=v*32+k }
+ const chk=v%1024, payload=Math.floor(v/1024); if(fnv(norm(name)+'|'+payload+'|mandir')%1024!==chk) return {valid:false};
+ const tips=payload%16, errs=Math.floor(payload/16)%64, total=Math.floor(payload/1024)%4096, rooms=Math.floor(payload/4194304);
+ return {valid:true, rooms, total, errs, tips};
+}
+function results(){
+ $('#hud').classList.remove('on'); AU.heart(false);
+ const solved=S.time.filter(x=>x!=null).length;
+ const tot=S.timeout?TOTAL:elapsed(); const errs=S.err.reduce((a,b)=>a+b,0), tips=S.tips.reduce((a,b)=>a+b,0);
+ const code=makeCode(S.name, solved, tot, errs, tips);
+ const score=solved*100 - errs*8 - tips*15 + (S.timeout?0:Math.max(0,remaining())/6);
+ const rank = S.timeout ? (solved>=5?'Fast befreit – das Rad hielt dich knapp fest':'Im Rad gefangen')
+   : score>=720?'Erleuchtete Seele':score>=640?'Weise Pilgerin / weiser Pilger':score>=560?'Wanderer der Hallen':'Entkommen – mit Mühe';
+ const rows=ROOMS.map((R,i)=>{ const t=S.time[i]; const st=t!=null?fmt(t):(i===S.room&&S.timeout?'nicht gelöst':'–');
+   return `<tr><td>${i+1}. ${R.title}</td><td class="r">${st}</td><td class="r">${S.err[i]}</td><td class="r">${S.tips[i]}</td></tr>` }).join('');
+ const fbs=ROOMS.map((R,i)=>{ if(S.time[i]==null) return `<div class="fb warn"><b>${R.title}:</b> nicht erreicht oder nicht gelöst. Schau dir die Lösung unten an.</div>`;
+   const e=S.err[i], t=S.tips[i];
+   if(e===0&&t===0) return `<div class="fb"><b>${R.title}:</b> fehlerfrei und ohne Tipp – stark!</div>`;
+   if(e<=2&&t<=1) return `<div class="fb"><b>${R.title}:</b> gut gelöst, kleine Unsicherheiten.</div>`;
+   return `<div class="fb warn"><b>${R.title}:</b> hier hast du ${e} Fehlversuch(e) und ${t} Tipp(s) gebraucht. Wiederhole dieses Thema.</div>` }).join('');
+ stage.innerHTML=`<div class="fadein res">
+  <div class="roomhead"><div class="num">Auswertung</div><h1>${S.name}</h1><div class="dev">${S.timeout?'संसार':'मोक्ष'}<small>${S.timeout?'saṃsāra':'mokṣa'}</small></div></div>
+  <div class="tablet"><div class="big">${fmt(tot)}</div><p class="rank">${rank}</p>
+   <p class="small" style="text-align:center">Gesamtzeit inkl. ${tips} Tipp(s) à 1 Minute · Kammern gelöst: ${solved}/7 · Fehlversuche: ${errs}</p></div>
+  <div class="tablet"><table><tr><th>Kammer</th><th style="text-align:right">Zeit</th><th style="text-align:right">Fehler</th><th style="text-align:right">Tipps</th></tr>${rows}</table></div>
+  <div class="tablet"><p class="prompt">Rückmeldung</p>${fbs}</div>
+  <div class="tablet"><p class="prompt">Dein Prüfcode</p><div class="code">${code}</div><p class="small">Mach jetzt einen Screenshot von dieser Seite und schick ihn an deine Lehrkraft. Der Code passt nur zu deinem Namen und deinen Ergebnissen.</p></div>
+  <div class="tablet"><details><summary>Lösungen und Merkwissen anzeigen</summary>${ROOMS.map((R,i)=>`<p><b>${i+1}. ${R.title}</b><br><span class="small">${R.recap}</span></p>`).join('')}</details></div>
+ </div>`;
+}
+
+/* ---------------- Lehrkraft-Prüfseite (#lehrer) ---------------- */
+function teacher(){
+ $('#hud').classList.remove('on');
+ stage.innerHTML=`<div class="tablet fadein" style="margin-top:8vh"><p class="prompt">Prüfcode kontrollieren</p>
+  <p class="small">Name genau so eingeben, wie er auf dem Screenshot steht (Groß-/Kleinschreibung und Leerzeichen sind egal).</p>
+  <input class="namein" id="tn" placeholder="Name"><input class="namein" id="tc" placeholder="Code, z. B. ABCD-EFG" style="margin-top:8px;text-transform:uppercase">
+  <button class="btn" id="tg">Prüfen</button><div id="tr" style="margin-top:12px"></div></div>`;
+ $('#tg').onclick=()=>{ const r=readCode($('#tn').value,$('#tc').value); const o=$('#tr');
+  if(!r) o.innerHTML='<div class="fb warn">Code hat das falsche Format.</div>';
+  else if(!r.valid) o.innerHTML='<div class="fb warn"><b>Ungültig.</b> Code passt nicht zum Namen oder wurde verändert.</div>';
+  else o.innerHTML=`<div class="fb"><b>Gültig.</b><br>Kammern gelöst: ${r.rooms}/7<br>Gesamtzeit (inkl. Strafzeit): ${fmt(r.total)}<br>Fehlversuche: ${r.errs}<br>Tipps: ${r.tips}</div>`; };
+}
+
+/* ---------------- Start ---------------- */
+function boot(){
+ if(location.hash==='#lehrer') return teacher();
+ if(S.done) return results();
+ if(S.room<0) return renderIntro();
+ // Fortsetzen nach Neuladen
+ stage.innerHTML=`<div class="tablet fadein" style="margin-top:20vh"><p class="narr">Der Tempel hat dich nicht vergessen. Die Zeit lief weiter …</p><button class="btn" id="resume">Weiter in Kammer ${S.room+1}</button></div>`;
+ $('#resume').onclick=()=>{ AU.init(); hudTick.d=undefined; renderRoom() };
+}
+addEventListener('hashchange',()=>{ if(location.hash==='#lehrer') teacher() });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && AU.ctx && AU.ctx.state==='suspended') AU.ctx.resume() });
+boot();
+</script>
+</body>
+</html>
